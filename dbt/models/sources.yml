@@ -1,0 +1,60 @@
+version: 2
+
+sources:
+  - name: silver
+    database: "{{ var('catalog') }}"
+    schema: "{{ var('silver_schema') }}"
+    description: Conformed tables written by notebooks/04_silver.py
+    tables:
+      - name: orders
+        description: One row per order across online, store and wholesale channels.
+        columns:
+          - name: order_id
+            data_tests: [unique, not_null]
+          - name: channel
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ["online", "store", "wholesale"]
+          - name: status_normalized
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ["open", "completed", "refunded"]
+          - name: order_amount
+            data_tests: [not_null]
+
+      - name: order_lines
+        columns:
+          - name: order_id
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('silver', 'orders')
+                    field: order_id
+          - name: sku
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('silver', 'products')
+                    field: sku
+
+      - name: customers
+        columns:
+          - name: crm_id
+            data_tests: [unique, not_null]
+          - name: email
+            data_tests: [unique, not_null]
+
+      - name: products
+        columns:
+          - name: sku
+            data_tests: [unique, not_null]
+
+      - name: stores
+        columns:
+          - name: store_id
+            data_tests: [unique, not_null]

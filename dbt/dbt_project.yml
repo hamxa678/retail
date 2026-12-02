@@ -1,0 +1,17 @@
+name: retail_gold
+version: "1.0.0"
+config-version: 2
+profile: retail
+
+model-paths: ["models"]
+test-paths: ["tests"]
+
+vars:
+  catalog: workspace
+  silver_schema: retail_silver
+
+models:
+  retail_gold:
+    +materialized: table
+    intermediate:
+      +materialized: view

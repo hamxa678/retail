@@ -1,0 +1,14 @@
+[project]
+name = "retail-lakehouse"
+version = "0.1.0"
+description = "Retail medallion lakehouse on Databricks: synthetic multi-source data, schema-drift handling, incremental MERGE, dbt gold layer"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+src = ["src"]
+extend-exclude = ["notebooks"]

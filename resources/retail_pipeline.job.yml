@@ -1,0 +1,65 @@
+# One orchestrator for the whole flow (the blog used ADF + Databricks Workflows + dbt Cloud).
+# Notebook tasks run on serverless; the dbt task runs dbt-core on serverless against the SQL warehouse.
+resources:
+  jobs:
+    retail_pipeline:
+      name: retail-lakehouse-pipeline
+      max_concurrent_runs: 1
+
+      # Hourly, like the blog's requirement. PAUSED by default to stay inside Free Edition quotas;
+      # unpause in the UI once you want it running on its own.
+      schedule:
+        quartz_cron_expression: "0 0 * * * ?"
+        timezone_id: Europe/Rome
+        pause_status: PAUSED
+
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+
+      tasks:
+        - task_key: setup
+          notebook_task:
+            notebook_path: ../notebooks/00_setup.py
+
+        - task_key: generate_source_data
+          depends_on: [{ task_key: setup }]
+          notebook_task:
+            notebook_path: ../notebooks/01_generate.py
+            base_parameters:
+              batches: "1"
+
+        - task_key: bronze_ingest
+          depends_on: [{ task_key: generate_source_data }]
+          max_retries: 1  # second safety net for Auto Loader schema-evolution restarts
+          notebook_task:
+            notebook_path: ../notebooks/02_bronze_ingest.py
+
+        - task_key: drift_gate
+          depends_on: [{ task_key: bronze_ingest }]
+          notebook_task:
+            notebook_path: ../notebooks/03_drift_check.py
+
+        - task_key: silver_merge
+          depends_on: [{ task_key: drift_gate }]
+          max_retries: 1
+          notebook_task:
+            notebook_path: ../notebooks/04_silver.py
+
+        - task_key: gold_dbt
+          depends_on: [{ task_key: silver_merge }]
+          environment_key: dbt_env
+          dbt_task:
+            project_directory: ../dbt
+            warehouse_id: ${var.warehouse_id}
+            catalog: ${var.catalog}
+            schema: retail_gold
+            commands:
+              - "dbt build --vars '{catalog: ${var.catalog}}'"
+
+      environments:
+        - environment_key: dbt_env
+          spec:
+            environment_version: "2"
+            dependencies:
+              - dbt-databricks>=1.10,<2.0

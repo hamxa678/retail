@@ -1,0 +1,36 @@
+version: 2
+
+models:
+  - name: int_orders_enriched
+    description: Silver orders with a cross-channel region and CRM id.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: region
+        data_tests: [not_null]
+
+  - name: fct_daily_sales
+    description: Daily revenue by channel and region. Grain is order_date x channel x region (see tests/).
+    columns:
+      - name: order_date
+        data_tests: [not_null]
+      - name: channel
+        data_tests: [not_null]
+      - name: net_revenue
+        data_tests: [not_null]
+
+  - name: dim_customers
+    description: One row per CRM customer with cross-channel lifetime value.
+    columns:
+      - name: crm_id
+        data_tests: [unique, not_null]
+      - name: lifetime_value
+        data_tests: [not_null]
+
+  - name: fct_product_performance
+    description: Units and revenue per sku and channel, ranked within category.
+    columns:
+      - name: sku
+        data_tests: [not_null]
+      - name: revenue
+        data_tests: [not_null]

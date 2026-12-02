@@ -1,0 +1,14 @@
+# For running dbt from your laptop against the Free Edition SQL warehouse.
+# Copy to ~/.dbt/profiles.yml (or set DBT_PROFILES_DIR) and export the env vars.
+# In the Databricks job this file is not needed: the dbt task generates a profile for the warehouse.
+retail:
+  target: dev
+  outputs:
+    dev:
+      type: databricks
+      host: "{{ env_var('DATABRICKS_HOST') }}"            # e.g. dbc-xxxx.cloud.databricks.com (no https://)
+      http_path: "{{ env_var('DATABRICKS_HTTP_PATH') }}"  # SQL warehouse > Connection details
+      token: "{{ env_var('DATABRICKS_TOKEN') }}"
+      catalog: workspace
+      schema: retail_gold
+      threads: 4

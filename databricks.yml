@@ -1,0 +1,24 @@
+# Databricks Asset Bundle: deploys notebooks, src/ and dbt/ and creates the job.
+#   databricks bundle validate
+#   databricks bundle deploy
+#   databricks bundle run retail_pipeline
+bundle:
+  name: retail-lakehouse
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog to build into (Free Edition ships with `workspace`).
+    default: workspace
+  warehouse_id:
+    description: SQL warehouse used by the dbt task.
+    lookup:
+      # Free Edition's single SQL warehouse. Change if yours is named differently.
+      warehouse: "Serverless Starter Warehouse"
+
+targets:
+  dev:
+    mode: development
+    default: true

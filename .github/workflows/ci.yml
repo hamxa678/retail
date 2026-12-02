@@ -1,0 +1,35 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check src tests
+      - run: pytest -q
+
+  dbt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install "dbt-databricks>=1.10,<2.0"
+      # `dbt parse` compiles the project (refs, sources, tests, YAML) without a warehouse connection.
+      - name: dbt parse
+        working-directory: dbt
+        env:
+          DBT_PROFILES_DIR: ${{ github.workspace }}/.github/ci
+          DATABRICKS_HOST: ci.example.com
+          DATABRICKS_HTTP_PATH: /sql/1.0/warehouses/ci
+          DATABRICKS_TOKEN: ci-dummy
+        run: dbt parse
